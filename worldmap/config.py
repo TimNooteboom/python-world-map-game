@@ -112,6 +112,10 @@ CALLOUT_COLUMNS = {
                dict(x=900, align="left", top=555, bottom=665, x_from=720, x_to=WIDTH)],  # over Turkey
     "Africa": [dict(x=330, align="right", top=200, bottom=470, x_from=0, x_to=600),  # the Atlantic
                dict(x=960, align="left", top=260, bottom=660, x_from=600, x_to=WIDTH)],  # the Indian Ocean
+    # The Middle East: Lebanon, Israel, Palestine and Jordan out over Egypt; the Gulf states in the Arabian Sea.
+    # (x_to of the first stops short of Armenia, x_from of the second just past it.)
+    "Asia": [dict(x=150, align="right", top=250, bottom=360, x_from=0, x_to=260, max_px=40),
+             dict(x=360, align="left", top=430, bottom=520, x_from=305, x_to=400, max_px=40)],
     # Central America is a narrow strip, so all of it goes out into the Pacific, west of Mexico.
     "North America": [dict(x=600, align="right", top=464, bottom=664, x_from=0, x_to=870, max_px=50),
                       dict(x=1100, align="left", top=374, bottom=664, x_from=870, x_to=WIDTH)],  # the Atlantic

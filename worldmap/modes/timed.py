@@ -207,6 +207,7 @@ class TimedMode(Mode):
         # Saved to a tenth of a second (cut off, not rounded, so it never shows more than the clock did).
         elapsed = app.scope.time_limit - app.time_left
         result = {self.board().field: done, "seconds": math.floor(elapsed * 10) / 10}
+        app.result = result  # end_message (the "every state in 1:23" line) reads it
         self.on_game_over()
         app.message = self.end_message(done)
         app.offer_score(result)

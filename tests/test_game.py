@@ -243,6 +243,22 @@ class ModeTests(unittest.TestCase):
         a.mode_obj.reset_all()
         self.assertFalse(any(c.missed for c in a.countries))
 
+    def test_naming_the_last_state_ends_the_game(self):
+        a = app()
+        a.set_mode("states")
+        a.mode_obj.reset_all()
+        type_text(a, "Texas")  # starts the clock
+        a.frame(42)
+        for c in a.countries:
+            if c.in_quiz and c.name not in ("Texas", "Ohio"):
+                c.found = True
+        type_text(a, "Ohio")  # the last one: this used to crash
+        self.assertTrue(a.time_up)
+        self.assertIn(a.modal, ("name", "scores"))
+        self.assertIn("You named every state in 0:4", a.message)
+        a.modal = None
+        a.mode_obj.reset_all()
+
     def test_guess_games_show_what_was_left_when_time_runs_out(self):
         a = app()
         for key in ("us_guess", "us_guess_capital"):

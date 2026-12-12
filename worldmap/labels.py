@@ -69,6 +69,8 @@ class LabelsMixin:
         callouts = self.callout_slots(view, shown)
         shown.sort(key=lambda c: c.name not in callouts)
         lines = []  # (start, end) of the column tags' lines, which the other tags keep clear of
+        # The tiny countries themselves, named or not, so another tag never hides one (Guinea on Sierra Leone).
+        keep_clear = [rect for rect, _ in self.tiny_countries(view)] if zoomed else []
         for c in shown:
             ax, ay = view.project_ring([c.label_pt])[0]
             text = self.label_font.render(self.mode_obj.label_text(c), True, TEXT)
@@ -87,7 +89,8 @@ class LabelsMixin:
                 for dx, dy in self.label_offsets():
                     rect.center = (ax + dx, ay + dy)
                     rect.clamp_ip(bounds)
-                    if not any(rect.colliderect(r) for r, *_ in placed) and not crosses_lines(rect, (ax, ay), lines):
+                    if (not any(rect.colliderect(r) for r, *_ in placed) and rect.collidelist(keep_clear) < 0
+                            and not crosses_lines(rect, (ax, ay), lines)):
                         break
             else:
                 rect.center = (ax, ay)
@@ -103,14 +106,9 @@ class LabelsMixin:
         columns = CALLOUT_COLUMNS.get(self.continent) if self.scope.has_world else None
         if not columns:
             return slots
-        sized = []  # (size on screen, label point on screen, country)
-        for c in shown:
-            pts = [p for ring in c.rings for p in view.project_ring(ring)]
-            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-            sized.append((max(max(xs) - min(xs), max(ys) - min(ys)), view.project_ring([c.label_pt])[0], c))
+        sized = self.sized_countries(view, shown)
         for col in columns:
-            tiny = col.get("max_px", TINY_COUNTRY_PX)  # countries smaller than this can't hold their tag
-            items = sorted(((pt, c) for size, pt, c in sized if size < tiny and col["x_from"] <= pt[0] < col["x_to"]),
+            items = sorted(((pt, c) for col_c, _, pt, c in sized if col_c is col),
                            key=lambda item: item[0][1])
             ys = self.column_ys(col, [pt for pt, _ in items])
             # Swap any two tags whose lines cross (e.g. Monaco / Andorra / Vatican City), until none do.
@@ -125,6 +123,31 @@ class LabelsMixin:
             for (pt, c), y in zip(items, ys):
                 slots[c.name] = (col["x"], y, col["align"])
         return slots
+
+    def sized_countries(self, view, countries):
+        """(column, outline on screen, label point on screen, country) for each of countries too small to hold its
+        tag, with the sea column its tag goes in."""
+        result = []
+        for c in countries:
+            pts = [p for ring in c.rings for p in view.project_ring(ring)]
+            if not pts:
+                continue
+            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+            pt = view.project_ring([c.label_pt])[0]
+            for col in CALLOUT_COLUMNS.get(self.continent, []):
+                tiny = col.get("max_px", TINY_COUNTRY_PX)  # countries smaller than this can't hold their tag
+                if max(max(xs) - min(xs), max(ys) - min(ys)) < tiny and col["x_from"] <= pt[0] < col["x_to"]:
+                    rect = pygame.Rect(min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1)
+                    result.append((col, rect, pt, c))
+                    break
+        return result
+
+    def tiny_countries(self, view):
+        """(outline on screen, country) for every quiz country on this continent that gets a sea-column tag."""
+        if not self.scope.has_world:
+            return []
+        here = [c for c in self.quiz_countries() if c.continent == self.continent]
+        return [(rect.inflate(4, 4), c) for _, rect, _, c in self.sized_countries(view, here)]
 
     @staticmethod
     def column_ys(col, points):
